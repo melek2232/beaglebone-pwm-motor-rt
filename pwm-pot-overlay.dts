@@ -1,0 +1,86 @@
+/*
+ * pwm-pot-overlay.dts — overlay Device Tree du projet pwm_pot (BeagleBone Black)
+ *
+ *   P9_14 (EHRPWM1A) : sortie PWM (moteur / LED)
+ *   P9_38 (AIN3)     : curseur du potentiomètre
+ *   P9_11 (GPIO0_30) : entrée impulsions de vitesse du moteur (3,3 V max)
+ *
+ * Ne pas compiler à la main : le Makefile passe d'abord par cpp
+ * (PINCTRL_CELLS et PINMUX sont détectés automatiquement).
+ */
+/dts-v1/;
+/plugin/;
+
+#if PINCTRL_CELLS == 2
+#define P9_14_PWM  0x048 0x08 0x06   /* offset, pull désactivé, mode 6 = ehrpwm1A */
+#define P9_11_IN   0x070 0x30 0x07   /* offset, entrée + pull-up, mode 7 = gpio0_30 */
+#else
+#define P9_14_PWM  0x048 0x0e        /* offset, (pull désactivé | mode 6) */
+#define P9_11_IN   0x070 0x37        /* offset, (entrée | pull-up | mode 7) */
+#endif
+
+/ {
+	compatible = "ti,beaglebone", "ti,beaglebone-black", "ti,beaglebone-green";
+	part-number = "PWM-POT";
+	version = "00A0";
+
+#if PINMUX
+	/* P9_14 en mode PWM, P9_11 en entrée GPIO */
+	fragment@0 {
+		target = <&am33xx_pinmux>;
+		__overlay__ {
+			pwm_pot_pins: pwm_pot_pins {
+				pinctrl-single,pins = < P9_14_PWM P9_11_IN >;
+			};
+		};
+	};
+#endif
+
+	/* ADC activé, canaux AIN0..AIN6 */
+	fragment@1 {
+		target = <&tscadc>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+	fragment@2 {
+		target = <&am335x_adc>;
+		__overlay__ {
+			ti,adc-channels = <0 1 2 3 4 5 6>;
+		};
+	};
+
+	/* module PWM 1 (EHRPWM1) activé */
+	fragment@3 {
+		target = <&epwmss1>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+	fragment@4 {
+		target = <&ehrpwm1>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+
+	/* notre périphérique : c'est ce nœud qui déclenche probe() du module */
+	fragment@5 {
+		target-path = "/";
+		__overlay__ {
+			pwm_pot {
+				compatible = "enit,pwm-pot";
+#if PINMUX
+				pinctrl-names = "default";
+				pinctrl-0 = <&pwm_pot_pins>;
+#endif
+				io-channels = <&am335x_adc 3>;      /* AIN3 = P9_38 */
+				io-channel-names = "pot";
+				pwms = <&ehrpwm1 0 50000 0>;        /* canal A = P9_14, 20 kHz */
+				pwm-names = "motor";
+				speed-gpios = <&gpio0 30 0>;        /* P9_11, actif haut */
+				status = "okay";
+			};
+		};
+	};
+};
