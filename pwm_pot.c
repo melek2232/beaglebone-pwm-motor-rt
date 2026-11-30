@@ -17,7 +17,7 @@
  *               (0..max_speed_hz), le PI calcule le rapport cyclique
  *
  * Mesures en CSV : /proc/pwm_stats (voir pwm_stats.h)
- * Valeurs en direct : /sys/bus/platform/devices/pwm_pot/{adc,duty,speed_hz,speed_rpm,pulses}
+ * Valeurs en direct : /sys/bus/platform/devices/pwm_pot/{adc,duty,speed_hz,speed_rpm,setpoint_hz,pulses}
  *
  * Paramètres (insmod pwm_pot.ko nom=valeur ...) :
  *   period_us     : période de la boucle de commande en µs        (défaut 1000)
