@@ -18,3 +18,6 @@ modules.order
 *_cyclictest.png
 __pycache__/
 .DS_Store
+# ...except the published results
+!results/
+!results/**
