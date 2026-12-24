@@ -1,3 +1,33 @@
+# Real-time DC motor control on a BeagleBone Black
+
+![Block diagram: a knob, a real-time kernel thread, a motor and an encoder](docs/overview.png)
+
+A **Linux kernel module** that controls the speed of a DC motor from a knob. A real-time thread runs every millisecond: it reads the knob, measures the speed from encoder interrupts and drives the PWM, in open loop or with a **PI controller**. It also records its own wake-up latency, so the real-time behaviour can be measured and plotted.
+
+| | |
+|---|---|
+| **Board** | BeagleBone Black, Debian 13, `PREEMPT_RT` kernel |
+| **Control loop** | 1 kHz `SCHED_FIFO` kernel thread with absolute deadlines |
+| **PWM** | 20 kHz, hardware (EHRPWM) |
+| **Live tuning** | gains can change while the motor runs |
+| **Analysis** | latency, period, execution time and speed exported to CSV, plotted in Python |
+
+**Quick start on the board** (wiring in [section 2](#2-matériel-et-câblage), first-time setup in [section 8](#8-installation-et-utilisation)):
+
+```bash
+sudo ./run.sh start ppr=1           # open loop
+sudo ./run.sh watch                 # live values
+sudo ./run.sh start mode=1 ppr=1    # PI speed control
+sudo ./collect.sh 20 test.csv       # record 20 s
+sudo ./run.sh stop                  # stop the motor
+```
+
+By Melek Chourabi, electrical engineering student at ENIT, Tunis. More projects in my [portfolio](https://github.com/melek2232/-portfolio).
+
+---
+
+*The full documentation below is in French: code explained line by line, PI tuning, real-time measurements and troubleshooting.*
+
 # Commande PWM d'un moteur à courant continu sur BeagleBone Black
 ### Module noyau Linux temps réel · mesure de vitesse par encodeur · correcteur PI · analyse de latence
 
